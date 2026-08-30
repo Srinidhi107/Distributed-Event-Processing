@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinFlow — Real-Time Distributed Event & Fraud Analytics</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css?v=3">
+</head>
+<body>
+    <div class="background-glow top-left"></div>
+    <div class="background-glow bottom-right"></div>
+
+    <!-- Header Navigation -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo-area">
+                <div class="logo-text">
+                    <span class="brand-title">FinFlow</span>
+                    <span class="brand-subtitle">DISTRIBUTED EVENT ENGINE</span>
+                </div>
+            </div>
+
+            <!-- Health Status Bar -->
+            <div class="system-status-bar">
+                <div class="status-pill" id="tx-health-pill" title="Transaction Engine (:8080)">
+                    <span class="status-dot pulsing" id="tx-status-dot"></span>
+                    <span class="status-label">TX engine :8080</span>
+                </div>
+                <div class="status-pill" id="fraud-health-pill" title="Fraud Detection Service (:8081)">
+                    <span class="status-dot pulsing" id="fraud-status-dot"></span>
+                    <span class="status-label">Fraud service :8081</span>
+                </div>
+                <button class="btn btn-sm btn-secondary" onclick="openConfigModal()" style="margin-left: 0.25rem;" title="Configure API Endpoints">API settings</button>
+            </div>
+
+            <!-- Navigation Tabs & User Profile -->
+            <div class="header-actions">
+                <nav class="nav-tabs" role="tablist">
+                    <button class="nav-tab active" id="tab-btn-user" onclick="switchTab('user')">
+                        User portal
+                    </button>
+                    <button class="nav-tab" id="tab-btn-fraud" onclick="switchTab('fraud')">
+                        Fraud analyst
+                        <span class="badge-counter" id="fraud-badge-counter">0</span>
+                    </button>
+                </nav>
+
+                <div class="user-session" id="user-session-container">
+                    <div class="user-badge" id="current-user-badge">
+                        <span class="user-name" id="user-display-name">Not logged in</span>
+                    </div>
+                    <button class="btn-logout" id="btn-logout" onclick="handleLogout()" style="display: none;">Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-container">
+
+        <!-- ============================================== -->
+        <!-- TAB 1: USER PORTAL                            -->
+        <!-- ============================================== -->
+        <div id="view-user-portal" class="tab-view active">
+            
+            <!-- Auth Card (Shown if not logged in) -->
+            <div class="auth-section glass-card" id="auth-card-container">
+                <div class="auth-tabs">
+                    <button class="auth-tab-btn active" id="btn-show-login" onclick="toggleAuthMode('login')">Sign in</button>
+                    <button class="auth-tab-btn" id="btn-show-register" onclick="toggleAuthMode('register')">Create account</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="form-login" class="auth-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="login-username">Username</label>
+                        <input type="text" id="login-username" placeholder="Enter username (e.g. srinidhi)" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" id="btn-submit-login">Sign in</button>
+                    <div class="form-hint">Demo tip: use registered credentials or create a new account.</div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" class="auth-form" onsubmit="handleRegister(event)" style="display: none;">
+                    <div class="form-group">
+                        <label for="reg-username">Username</label>
+                        <input type="text" id="reg-username" placeholder="Choose a username" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Email Address</label>
+                        <input type="email" id="reg-email" placeholder="user@example.com" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" placeholder="At least 6 characters" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" id="btn-submit-register">Create Account</button>
+                </form>
+            </div>
+
+            <!-- Dashboard Grid (Shown after login) -->
+            <div class="portal-grid" id="user-dashboard-content" style="display: none;">
+                
+                <!-- Left: Create Transaction Card -->
+                <div class="glass-card transfer-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <h4>Send Payment</h4>
+                        </div>
+                    </div>
+
+                    <form id="form-create-tx" onsubmit="handleCreateTransaction(event)">
+                        <div class="form-group">
+                            <label for="tx-amount">Amount</label>
+                            <div class="input-currency-wrapper">
+                                <span class="currency-symbol">₹</span>
+                                <input type="number" id="tx-amount" min="1" step="0.01" placeholder="0.00" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-glow btn-block" id="btn-send-tx" style="margin-top: 1.25rem;">
+                            Publish Transaction via Kafka
+                        </button>
+                    </form>
+
+                    <!-- Summary Stats -->
+                    <div class="user-stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-title">Transactions</span>
+                            <span class="stat-value" id="user-stat-total-tx">0</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-title">Approved</span>
+                            <span class="stat-value text-success" id="user-stat-approved">0</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-title">Flagged</span>
+                            <span class="stat-value text-danger" id="user-stat-flagged">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Live Transaction Ledger -->
+                <div class="glass-card ledger-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <h4>Real-Time Transaction List</h4>
+                        </div>
+                        <div class="ledger-controls">
+                            <button class="btn btn-sm btn-secondary" onclick="loadUserTransactions()">Refresh</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table" id="table-user-transactions">
+                            <thead>
+                                <tr>
+                                    <th>TX ID</th>
+                                    <th>Amount</th>
+                                    <th>Status (Kafka Sync)</th>
+                                    <th>User</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-tx-tbody">
+                                <tr>
+                                    <td colspan="5" class="empty-state">No transactions created yet. Send your first payment!</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- TAB 2: FRAUD ANALYST PORTAL                   -->
+        <!-- ============================================== -->
+        <div id="view-fraud-portal" class="tab-view">
+            
+            <!-- Security Gate / Analyst Auth Card (Shown when not unlocked) -->
+            <div class="auth-section glass-card" id="fraud-auth-card">
+                <div class="card-header" style="justify-content: center; text-align: center; flex-direction: column; gap: 0.5rem;">
+                    <h3 style="font-family: var(--font-heading); margin-top: 0.5rem;">Fraud Security Clearance</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.85rem;">Restricted portal for authorized compliance officers & fraud triage analysts.</p>
+                </div>
+
+                <form id="form-fraud-auth" class="auth-form" onsubmit="handleFraudAnalystLogin(event)">
+                    <div class="form-group">
+                        <label for="analyst-id">Analyst Username / ID</label>
+                        <input type="text" id="analyst-id" placeholder="e.g. analyst_sec_01" value="analyst_admin" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="analyst-passcode">Security Key / PIN</label>
+                        <input type="password" id="analyst-passcode" placeholder="Enter security passcode" value="admin123" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">
+                        Authenticate & Unlock Portal
+                    </button>
+                </form>
+            </div>
+
+            <!-- Authenticated Analyst Content (Shown when unlocked) -->
+            <div id="fraud-authenticated-content" style="display: none;">
+                
+                <!-- KPI Summary Cards -->
+                <div class="kpi-grid">
+                    <div class="kpi-card glass-card">
+                        <div class="kpi-data">
+                            <span class="kpi-label">Active Flagged Alerts</span>
+                            <span class="kpi-value text-danger" id="kpi-flagged-count">0</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <div class="kpi-data">
+                            <span class="kpi-label">Under Review</span>
+                            <span class="kpi-value text-warning" id="kpi-review-count">0</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <div class="kpi-data">
+                            <span class="kpi-label">Resolved Alerts</span>
+                            <span class="kpi-value text-success" id="kpi-resolved-count">0</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card glass-card">
+                        <div class="kpi-data">
+                            <span class="kpi-label">Total Evaluated Alerts</span>
+                            <span class="kpi-value" id="kpi-total-count">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fraud Alerts Feed Section -->
+                <div class="glass-card fraud-feed-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <h4>Frauds Alerts Activity</h4>
+                        </div>
+
+                        <!-- Filter Tabs & Action Buttons -->
+                        <div class="filter-tabs">
+                            <button class="filter-tab active" onclick="setFraudFilter('ALL')">All</button>
+                            <button class="filter-tab" onclick="setFraudFilter('FLAGGED')">Flagged</button>
+                            <button class="filter-tab" onclick="setFraudFilter('UNDER_REVIEW')">Under Review</button>
+                            <button class="filter-tab" onclick="setFraudFilter('RESOLVED')">Resolved</button>
+                            <button class="btn btn-sm btn-secondary" onclick="exportFraudAuditReport()" title="Export Compliance Audit Report (CSV)">Export Report</button>
+                            <button class="btn btn-sm btn-secondary" onclick="loadFraudAlerts()">Refresh</button>
+                            <button class="btn btn-sm btn-secondary" onclick="handleFraudAnalystLogout()" title="Lock Fraud Portal">Lock</button>
+                        </div>
+                    </div>
+
+                    <div class="alerts-feed-container" id="fraud-alerts-feed">
+                        <div class="empty-state">Loading fraud alerts...</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Configuration Modal -->
+    <div class="modal-overlay" id="config-modal" style="display: none;">
+        <div class="modal-card glass-card">
+            <div class="modal-header">
+                <h3>Backend Endpoint Configuration</h3>
+                <button class="btn-close" onclick="closeConfigModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="config-tx-url">Transaction Service URL</label>
+                    <input type="text" id="config-tx-url" value="http://localhost:8080">
+                </div>
+                <div class="form-group">
+                    <label for="config-fraud-url">Fraud Detection Service URL</label>
+                    <input type="text" id="config-fraud-url" value="http://localhost:8081">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeConfigModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveConfig()">Save & Connect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="app.js?v=3"></script>
+</body>
+</html>
