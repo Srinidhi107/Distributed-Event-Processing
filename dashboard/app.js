@@ -5,8 +5,8 @@
 
 // Configuration State
 let config = {
-    txApiUrl: localStorage.getItem('finflow_tx_url') || 'http://localhost:8080',
-    fraudApiUrl: localStorage.getItem('finflow_fraud_url') || 'http://localhost:8081'
+    txApiUrl: localStorage.getItem('finflow_tx_url') || 'https://finflow-transaction-service-cva1.onrender.com',
+    fraudApiUrl: localStorage.getItem('finflow_fraud_url') || 'https://finflow-fraud-service.onrender.com'
 };
 
 // Application State
